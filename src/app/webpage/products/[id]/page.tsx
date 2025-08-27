@@ -1,5 +1,5 @@
-import { db } from "@/lib/db";
-import { products } from "@/lib/schema";
+import { db } from "@/db";
+import { products } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import ProductDetail from "@/components/ProductDetail";
 import { notFound } from "next/navigation";

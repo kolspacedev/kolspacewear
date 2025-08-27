@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/db';
-import { orders, orderItems, products } from '@/lib/schema';
+import { db } from '@/db';
+import { orders, orderItems, products } from '@/db/schema';
 import { eq, or, like } from 'drizzle-orm';
 
 export async function GET(request: NextRequest) {
