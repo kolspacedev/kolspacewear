@@ -32,6 +32,7 @@ export default function CheckoutPage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // ✅ Load cart from localStorage
   useEffect(() => {
     const items = JSON.parse(localStorage.getItem('cart') || '[]');
     if (items.length === 0) {
@@ -187,7 +188,10 @@ export default function CheckoutPage() {
             <h2 className="text-lg font-semibold mb-6">Order Summary</h2>
             <div className="space-y-4 mb-6">
               {cartItems.map((item) => (
-                <div key={item.id} className="flex items-center gap-3">
+                <div
+                  key={`${item.id}-${item.size || 'default'}`} // ✅ FIXED duplicate key issue
+                  className="flex items-center gap-3"
+                >
                   <img
                     src={item.image || '/product_img/placeholder.png'}
                     alt={item.name}

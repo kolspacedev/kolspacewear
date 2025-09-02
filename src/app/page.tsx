@@ -1,50 +1,58 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { db } from "@/db";
-import { products } from "@/db/schema";
-import { eq } from "drizzle-orm";
-import ProductGrid from "@/components/ProductGrid";
+import ProductDisplay from "@/components/ProductDisplay";
 import { ArrowRight, Star, Shield, Truck, HeadphonesIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 
-async function getProducts() {
-  const productList = await db
-    .select()
-    .from(products)
-    .where(eq(products.isActive, true));
+export default function HomePage() {
+  const [featured, setFeatured] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  // Normalize price to number
-  return productList.map((p) => ({
-    ...p,
-    price: p.price ? Number(p.price) : 0,
-  }));
-}
+  useEffect(() => {
+    async function fetchFeatured() {
+      try {
+        const res = await fetch("/api/products");
+        if (!res.ok) throw new Error("Failed to fetch products");
+        const data = await res.json();
 
-export default async function HomePage() {
-  const productList = await getProducts();
+        // ✅ Only keep products with isFeatured = 1
+        const filtered = data.filter((p: any) => p.isFeatured === 1 || p.isFeatured === true);
+
+        // Optional: limit to 4
+        setFeatured(filtered.slice(0, 4));
+      } catch (err) {
+        console.error("❌ Error fetching featured products:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchFeatured();
+  }, []);
 
   const features = [
     {
       icon: Shield,
       title: "Premium Quality",
-      description: "Carefully crafted products with attention to detail"
+      description: "Carefully crafted products with attention to detail",
     },
     {
       icon: Truck,
       title: "Fast Delivery",
-      description: "Quick and reliable shipping to your doorstep"
+      description: "Quick and reliable shipping to your doorstep",
     },
     {
       icon: HeadphonesIcon,
       title: "24/7 Support",
-      description: "Always here to help with your questions"
-    }
+      description: "Always here to help with your questions",
+    },
   ];
 
   return (
     <div className="bg-gradient-to-br from-slate-50 via-white to-slate-100 text-slate-900">
       {/* Hero Section */}
       <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-        {/* Background with gradient overlay */}
         <div className="absolute inset-0 z-0">
           <div className="relative w-full h-full">
             <Image
@@ -54,7 +62,6 @@ export default async function HomePage() {
               className="object-cover"
               priority
             />
-            {/* Multi-layer gradient overlay for depth */}
             <div className="absolute inset-0 bg-gradient-to-r from-slate-900/80 via-slate-800/60 to-transparent" />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 via-transparent to-slate-900/30" />
           </div>
@@ -124,7 +131,13 @@ export default async function HomePage() {
               Handpicked favorites that define style and quality
             </p>
           </div>
-          <ProductGrid products={productList} />
+          {loading ? (
+            <p className="text-center text-gray-500">Loading...</p>
+          ) : !featured.length ? (
+            <p className="text-center text-gray-500">No featured products available.</p>
+          ) : (
+            <ProductDisplay products={featured} />
+          )}
         </div>
       </section>
 
@@ -159,7 +172,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Testimonials */}
+ {/* Testimonials */}
       <section className="py-20 bg-white">
         <div className="max-w-6xl mx-auto px-6">
           <div className="text-center mb-16">

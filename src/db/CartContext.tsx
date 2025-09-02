@@ -7,7 +7,7 @@ interface CartItem {
   name: string;
   price: number;
   quantity: number;
-  size?: string; // ✅ Added size
+  size?: string;
   image?: string;
 }
 
@@ -15,6 +15,7 @@ interface CartContextType {
   cartItems: CartItem[];
   addToCart: (item: CartItem) => void;
   removeFromCart: (id: number, size?: string) => void;
+  updateQuantity: (id: number, size: string | undefined, newQuantity: number) => void; // ✅ Added
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -22,13 +23,13 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
-  // Load cart from localStorage
+  // ✅ Load cart from localStorage
   useEffect(() => {
     const stored = JSON.parse(localStorage.getItem("cart") || "[]");
     setCartItems(stored);
   }, []);
 
-  // Save cart to localStorage whenever it updates
+  // ✅ Save cart to localStorage whenever it updates
   useEffect(() => {
     localStorage.setItem("cart", JSON.stringify(cartItems));
   }, [cartItems]);
@@ -36,7 +37,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const addToCart = (item: CartItem) => {
     setCartItems((prev) => {
       const existing = prev.find(
-        (p) => p.id === item.id && p.size === item.size // ✅ match size too
+        (p) => p.id === item.id && p.size === item.size
       );
       if (existing) {
         return prev.map((p) =>
@@ -55,8 +56,25 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  // ✅ Update quantity
+  const updateQuantity = (
+    id: number,
+    size: string | undefined,
+    newQuantity: number
+  ) => {
+    setCartItems((prev) =>
+      prev.map((item) =>
+        item.id === id && item.size === size
+          ? { ...item, quantity: Math.max(1, newQuantity) }
+          : item
+      )
+    );
+  };
+
   return (
-    <CartContext.Provider value={{ cartItems, addToCart, removeFromCart }}>
+    <CartContext.Provider
+      value={{ cartItems, addToCart, removeFromCart, updateQuantity }}
+    >
       {children}
     </CartContext.Provider>
   );

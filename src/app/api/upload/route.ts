@@ -1,36 +1,59 @@
-import { NextResponse } from "next/server";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
+import { NextRequest, NextResponse } from 'next/server';
+import { writeFile, mkdir } from 'fs/promises';
+import path from 'path';
 
-export async function POST(req: Request) {
+export async function POST(request: NextRequest) {
   try {
-    const formData = await req.formData();
-    const file = formData.get("file") as File;
-
-    if (!file) {
-      return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
+    const formData = await request.formData();
+    const files = formData.getAll('files') as File[];
+    
+    if (!files || files.length === 0) {
+      return NextResponse.json(
+        { error: 'No files uploaded' },
+        { status: 400 }
+      );
     }
 
-    // Convert file -> Buffer
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+    const uploadDir = path.join(process.cwd(), 'public', 'product_img');
+    
+    // Create directory if it doesn't exist
+    try {
+      await mkdir(uploadDir, { recursive: true });
+    } catch (error) {
+      // Directory might already exist
+    }
 
-    // Make sure /public/uploads exists
-    const uploadDir = path.join(process.cwd(), "public", "uploads");
-    await mkdir(uploadDir, { recursive: true });
+    const uploadedFiles = [];
 
-    // Save with timestamp to avoid duplicate names
-    const fileName = `${Date.now()}-${file.name}`;
-    const filePath = path.join(uploadDir, fileName);
+    for (const file of files) {
+      if (!file.type.startsWith('image/')) {
+        continue;
+      }
 
-    await writeFile(filePath, buffer);
+      const bytes = await file.arrayBuffer();
+      const buffer = Buffer.from(bytes);
+      
+      // Generate unique filename
+      const timestamp = Date.now();
+      const originalName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+      const filename = `${timestamp}_${originalName}`;
+      const filepath = path.join(uploadDir, filename);
+      
+      await writeFile(filepath, buffer);
+      
+      // Return the public URL
+      uploadedFiles.push(`/product_img/${filename}`);
+    }
 
-    // Publicly accessible URL
-    const fileUrl = `/uploads/${fileName}`;
-
-    return NextResponse.json({ url: fileUrl });
+    return NextResponse.json({
+      data: uploadedFiles,
+      message: 'Files uploaded successfully'
+    });
   } catch (error) {
-    console.error("❌ Upload error:", error);
-    return NextResponse.json({ error: "Upload failed" }, { status: 500 });
+    console.error('Upload error:', error);
+    return NextResponse.json(
+      { error: 'Failed to upload files' },
+      { status: 500 }
+    );
   }
 }

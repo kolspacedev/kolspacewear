@@ -5,12 +5,19 @@ import { ShoppingCart, Package, Menu, X } from "lucide-react";
 import { useCart } from "@/db/CartContext";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useRouter } from "next/navigation";
 
 export default function Navbar() {
   const { cartItems } = useCart();
   const cartItemsCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const total = cartItems.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [showCartPopup, setShowCartPopup] = useState(false);
+  const router = useRouter();
 
   // Detect scroll for transparent → white navbar
   useEffect(() => {
@@ -34,31 +41,74 @@ export default function Navbar() {
           className="text-2xl font-bold"
           style={{ color: scrolled ? "#2563eb" : "#fff" }}
         >
-          PreOrder
+          KolspaceWear
         </Link>
 
         {/* Desktop Links */}
         <div className="hidden md:flex items-center space-x-8 text-gray-700">
           <Link href="/">Home</Link>
-          <Link href="/webpage/products">Products</Link>
-          <Link href="/webpage/check-order" className="flex items-center space-x-1">
+          <Link href="/products">Products</Link>
+          <Link href="/check-order" className="flex items-center space-x-1">
             <Package size={18} />
             <span>Track Order</span>
           </Link>
         </div>
 
-        {/* Cart */}
-        <Link
-          href="/webpage/cart"
-          className="relative p-2 text-gray-700 hover:text-blue-600"
+        {/* Cart with hover popup */}
+        <div
+          className="relative"
+          onMouseEnter={() => setShowCartPopup(true)}
+          onMouseLeave={() => setShowCartPopup(false)}
         >
-          <ShoppingCart size={24} />
-          {cartItemsCount > 0 && (
-            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
-              {cartItemsCount}
-            </span>
-          )}
-        </Link>
+          <button className="relative p-2 text-gray-700 hover:text-blue-600">
+            <ShoppingCart size={24} />
+            {cartItemsCount > 0 && (
+              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                {cartItemsCount}
+              </span>
+            )}
+          </button>
+
+          {/* Cart Popup */}
+          <AnimatePresence>
+            {showCartPopup && cartItemsCount > 0 && (
+              <motion.div
+                className="absolute right-0 mt-2 w-72 bg-white shadow-lg rounded-lg border p-4 z-50 cursor-pointer"
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                onClick={() => router.push("/cart")}
+              >
+                <h3 className="font-semibold mb-2 text-gray-800">
+                  Cart Items
+                </h3>
+                <ul className="space-y-2 max-h-40 overflow-y-auto">
+                  {cartItems.map((item) => (
+                    <li
+                      key={`${item.id}-${item.size || "default"}`}
+                      className="flex justify-between text-sm text-gray-700"
+                    >
+                      <span className="truncate">{item.name}</span>
+                      <span>x{item.quantity}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                {/* Total Price */}
+                <p className="mt-3 text-sm font-medium text-gray-900 text-right">
+                  Total:{" "}
+                  <span className="text-blue-600">
+                    RM {total.toFixed(2)}
+                  </span>
+                </p>
+
+                <p className="mt-1 text-sm text-blue-600 text-right">
+                  View Cart →
+                </p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
         {/* Mobile Menu Button */}
         <button
@@ -115,7 +165,11 @@ export default function Navbar() {
                 {[
                   { href: "/", label: "Home" },
                   { href: "/products", label: "Products" },
-                  { href: "/check-order", label: "Track Order", icon: <Package size={18} /> },
+                  {
+                    href: "/check-order",
+                    label: "Track Order",
+                    icon: <Package size={18} />,
+                  },
                 ].map((item, i) => (
                   <motion.div
                     key={i}

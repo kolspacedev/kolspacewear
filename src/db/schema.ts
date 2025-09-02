@@ -17,7 +17,11 @@ export const products = pgTable("products", {
     stock: numeric("stock"),
     preOrderClose: timestamp("pre_order_close"),
     isPreOrder: boolean("is_pre_order").default(false).notNull(),
+    isFeatured: integer("is_featured").default(1).notNull(),
   });
+
+  export type Product = typeof products.$inferSelect;
+  export type NewProduct = typeof products.$inferInsert;
 
 export const orders = pgTable('orders', {
   id: serial('id').primaryKey(),

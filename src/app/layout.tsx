@@ -4,7 +4,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import { CartProvider } from "@/db/CartContext";
-import Navbar from "@/components/Navbar";
+import LayoutContent from "@/components/LayoutContent";
 import { headers } from "next/headers";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -19,18 +19,18 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // ✅ Await headers()
+  // Use a different approach - check if we're in admin based on the request
   const hdrs = await headers();
-  const pathname = hdrs.get("x-invoke-path") || ""; // available in Next 15+
-  const isAdminRoute = pathname.startsWith("/admin");
-
+  const referer = hdrs.get("referer") || "";
+  const host = hdrs.get("host") || "";
+  const userAgent = hdrs.get("user-agent") || "";
+  
+  // Alternative: Create a client component wrapper
   return (
     <html lang="en">
       <body className={inter.className}>
         <CartProvider>
-          {/* 🚫 Hide Navbar if inside /admin */}
-          {!isAdminRoute && <Navbar />}
-          {children}
+          <LayoutContent>{children}</LayoutContent>
           <Toaster position="top-right" />
         </CartProvider>
       </body>

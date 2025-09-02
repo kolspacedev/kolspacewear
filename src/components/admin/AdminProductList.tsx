@@ -1,139 +1,147 @@
-"use client";
+import React from 'react';
+import { Edit, Trash2 } from 'lucide-react';
+import { Product } from '@/types/product';
+import { Button } from '@/components/ui/button';
 
-import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
-import AdminProductForm, { ProductFormState } from "./AdminProductForm";
+interface ProductListProps {
+  products: Product[];
+  onEdit: (product: Product) => void;
+  onDelete: (id: number) => void;
+  loading?: boolean;
+}
 
-export default function AdminProductList() {
-  const [products, setProducts] = useState<ProductFormState[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [editingProduct, setEditingProduct] = useState<ProductFormState | null>(
-    null
-  );
-  const [showForm, setShowForm] = useState(false);
-
-  const loadProducts = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch("/api/admin/products");
-      const data = await res.json();
-      setProducts(data);
-    } catch (err) {
-      console.error("❌ Error loading products:", err);
-      toast.error("Failed to load products");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadProducts();
-  }, []);
-
-  const handleDelete = async (id: number) => {
-    if (!confirm("Are you sure you want to delete this product?")) return;
-
-    try {
-      const res = await fetch(`/api/admin/products/${id}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) throw new Error("Failed to delete product");
-      toast.success("Product deleted");
-      loadProducts();
-    } catch (err: any) {
-      console.error("❌ Error deleting product:", err);
-      toast.error(err.message || "Failed to delete product");
-    }
-  };
-
-  const handleFormSuccess = () => {
-    setShowForm(false);
-    setEditingProduct(null);
-    loadProducts();
-  };
-
+export const ProductList: React.FC<ProductListProps> = ({
+  products,
+  onEdit,
+  onDelete,
+  loading = false
+}) => {
   if (loading) {
     return (
-      <div className="p-6">
-        <p>Loading products...</p>
+      <div className="bg-white rounded-lg shadow">
+        <div className="p-8 text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-500">Loading products...</p>
+        </div>
       </div>
     );
   }
 
-  return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Manage Products</h1>
-        <button
-          onClick={() => {
-            setEditingProduct(null);
-            setShowForm(true);
-          }}
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition"
-        >
-          + Add Product
-        </button>
-      </div>
-
-      {showForm && (
-        <div className="mb-6">
-          <AdminProductForm
-            product={editingProduct || undefined}
-            onSuccess={handleFormSuccess}
-          />
+  if (products.length === 0) {
+    return (
+      <div className="bg-white rounded-lg shadow">
+        <div className="p-8 text-center">
+          <p className="text-gray-500">No products found. Add your first product to get started.</p>
         </div>
-      )}
+      </div>
+    );
+  }
 
-      {products.length === 0 ? (
-        <p>No products found</p>
-      ) : (
-        <table className="w-full border rounded shadow-sm text-sm">
-          <thead>
-            <tr className="bg-gray-100">
-              <th className="p-2 border">Image</th>
-              <th className="p-2 border">Name</th>
-              <th className="p-2 border">Price</th>
-              <th className="p-2 border">Pre-Order</th>
-              <th className="p-2 border">Actions</th>
+  const handleDelete = (id: number, name: string) => {
+    if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
+      onDelete(id);
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-lg shadow overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Product
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Price
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Category
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Stock
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Status
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Actions
+              </th>
             </tr>
           </thead>
-          <tbody>
-            {products.map((p) => (
-              <tr key={p.id}>
-                <td className="p-2 border">
-                  <img
-                    src={p.image}
-                    alt={p.name}
-                    className="w-16 h-16 object-cover rounded"
-                  />
+          <tbody className="bg-white divide-y divide-gray-200">
+            {products.map((product) => (
+              <tr key={product.id} className="hover:bg-gray-50">
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <div className="flex items-center">
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                      className="w-12 h-12 object-cover rounded-lg mr-4"
+                    />
+                    <div>
+                      <div className="text-sm font-medium text-gray-900">
+                        {product.name}
+                      </div>
+                      <div className="text-sm text-gray-500">
+                        {product.sizes?.join(', ') || 'No sizes'}
+                      </div>
+                    </div>
+                  </div>
                 </td>
-                <td className="p-2 border">{p.name}</td>
-                <td className="p-2 border">RM {Number(p.price).toFixed(2)}</td>
-                <td className="p-2 border">
-                  {p.isPreOrder ? "✅ Yes" : "❌ No"}
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  ${product.price}
                 </td>
-                <td className="p-2 border space-x-2">
-                  <button
-                    onClick={() => {
-                      setEditingProduct(p);
-                      setShowForm(true);
-                    }}
-                    className="px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(p.id!)}
-                    className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
-                  >
-                    Delete
-                  </button>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {product.category || 'Uncategorized'}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {product.stock || 'N/A'}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <div className="flex flex-col space-y-1">
+                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                      product.isActive 
+                        ? 'bg-green-100 text-green-800' 
+                        : 'bg-red-100 text-red-800'
+                    }`}>
+                      {product.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                    {product.isFeatured === 1 && (
+                      <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                        Featured
+                      </span>
+                    )}
+                    {product.isPreOrder && (
+                      <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">
+                        Pre-order
+                      </span>
+                    )}
+                  </div>
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                  <div className="flex space-x-2">
+                    <button
+                      onClick={() => onEdit(product)}
+                      className="text-blue-600 hover:text-blue-900 transition-colors"
+                      title="Edit product"
+                    >
+                      <Edit size={18} />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(product.id, product.name)}
+                      className="text-red-600 hover:text-red-900 transition-colors"
+                      title="Delete product"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-      )}
+      </div>
     </div>
   );
-}
+};

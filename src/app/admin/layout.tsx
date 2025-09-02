@@ -16,9 +16,14 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="flex h-screen">
+    <div className="flex">
+      {/* Sidebar */}
       <AdminSidebar />
-      <main className="flex-1 p-6 bg-gray-50">{children}</main>
+
+      {/* Main Content */}
+      <main className="flex-1 ml-64 p-6 bg-gray-50 min-h-screen">
+        {children}
+      </main>
     </div>
   );
 }

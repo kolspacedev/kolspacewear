@@ -13,14 +13,7 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
-    const { status } = await req.json();
-
-    if (!status) {
-      return NextResponse.json(
-        { error: "Status is required" },
-        { status: 400 }
-      );
-    }
+    const { status, trackingNumber } = await req.json();
 
     const id = Number(params.id);
     if (isNaN(id)) {
@@ -30,12 +23,25 @@ export async function PUT(
       );
     }
 
+    // Ensure at least one field is provided
+    if (!status && !trackingNumber) {
+      return NextResponse.json(
+        { error: "Either status or trackingNumber is required" },
+        { status: 400 }
+      );
+    }
+
+    // Build update payload dynamically
+    const updateData: Partial<typeof orders.$inferInsert> = {};
+    if (status) updateData.status = status;
+    if (trackingNumber) updateData.trackingNumber = trackingNumber;
+
     await db
       .update(orders)
-      .set({ status })
+      .set(updateData)
       .where(eq(orders.id, id));
 
-    return NextResponse.json({ success: true, status });
+    return NextResponse.json({ success: true, ...updateData });
   } catch (error) {
     console.error("❌ Error updating order:", error);
     return NextResponse.json(

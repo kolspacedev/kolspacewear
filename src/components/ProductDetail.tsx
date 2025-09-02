@@ -1,10 +1,28 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart, Heart, Share2, Truck, Shield, RotateCcw } from "lucide-react";
 import { useCart } from "@/db/CartContext";
 
-function isNew(createdAt: string) {
+// Product interface
+interface Product {
+  id: number;
+  name: string;
+  price: number;
+  description?: string;
+  category?: string;
+  fit?: string;
+  material?: string;
+  weight?: number;
+  stock?: number;
+  image: string;
+  gallery?: string[] | string;
+  sizes?: string[];
+  createdAt: string;
+  preOrderClose?: string;
+}
+
+function isNew(createdAt: string): boolean {
   const now = new Date();
   const productDate = new Date(createdAt);
   const diffDays = (now.getTime() - productDate.getTime()) / (1000 * 60 * 60 * 24);
@@ -12,7 +30,7 @@ function isNew(createdAt: string) {
 }
 
 function useCountdown(closeDate?: string) {
-  const [timeLeft, setTimeLeft] = useState("");
+  const [timeLeft, setTimeLeft] = useState<string>("");
 
   useEffect(() => {
     if (!closeDate) return;
@@ -32,7 +50,7 @@ function useCountdown(closeDate?: string) {
       const minutes = Math.floor((diff / (1000 * 60)) % 60);
       const seconds = Math.floor((diff / 1000) % 60);
 
-      setTimeLeft(`Closes in ${days}d ${hours}h ${minutes}m ${seconds}s`);
+      setTimeLeft(`${days}d ${hours}h ${minutes}m ${seconds}s`);
     };
 
     update();
@@ -46,146 +64,272 @@ function useCountdown(closeDate?: string) {
 export default function ProductDetail({ product }: { product: any }) {
   const { addToCart } = useCart();
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [isWishlisted, setIsWishlisted] = useState<boolean>(false);
 
-  // ✅ use gallery column or fallback to []
+  // Process gallery images
   const gallery: string[] = Array.isArray(product.gallery)
     ? product.gallery
     : typeof product.gallery === "string"
     ? JSON.parse(product.gallery)
     : [];
 
-  const allImages = [product.image, ...gallery];
+  const allImages = [product.image, ...gallery].filter(Boolean);
   const [mainImage, setMainImage] = useState(allImages[0] || "/placeholder.png");
 
   const countdown = product.preOrderClose ? useCountdown(product.preOrderClose) : "";
   const formattedCloseDate = product.preOrderClose
-    ? new Date(product.preOrderClose).toLocaleString()
+    ? new Date(product.preOrderClose).toLocaleString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
     : null;
 
   const handleAddToCart = () => {
-    if (product.sizes?.length > 0 && !selectedSize) return;
+    if (product.sizes && product.sizes.length > 0 && !selectedSize) return;
     addToCart({
-      id: product.id,
+      id: product.id.toString(),
       name: product.name,
-      price: product.price,
+      price: parseFloat(product.price),
       size: selectedSize || undefined,
       image: product.image,
       quantity: 1,
     });
   };
 
+  const isPreOrderClosed = countdown === "Pre-order closed";
+  const isOutOfStock = product.stock !== undefined && product.stock <= 0;
+
   return (
-    <div className="max-w-5xl mx-auto p-6 grid md:grid-cols-2 gap-8 mt-20 border-t-2 pt-20">
-      {/* Left: Image Gallery */}
-      <div>
-        <div className="relative">
-          <img
-            src={mainImage}
-            alt={product.name}
-            className="w-full h-[500px] object-cover rounded-2xl shadow-md"
-          />
-          {isNew(product.createdAt) && (
-            <span className="absolute top-4 left-4 bg-green-500 text-white text-xs px-3 py-1 rounded-full shadow">
-              New
-            </span>
-          )}
-        </div>
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="bg-white rounded-3xl shadow-sm overflow-hidden">
+          <div className="grid lg:grid-cols-2 gap-0">
+            
+            {/* Left: Image Gallery */}
+            <div className="p-8">
+              <div className="sticky top-8">
+                <div className="relative mb-6">
+                  <img
+                    src={mainImage}
+                    alt={product.name}
+                    className="w-full h-[500px] object-cover rounded-2xl"
+                  />
+                  
+                  {/* Badges */}
+                  <div className="absolute top-4 left-4 flex flex-col gap-2">
+                    {isNew(product.createdAt) && (
+                      <span className="bg-emerald-500 text-white text-xs font-medium px-3 py-1 rounded-full shadow-lg">
+                        New
+                      </span>
+                    )}
+                    {isOutOfStock && (
+                      <span className="bg-red-500 text-white text-xs font-medium px-3 py-1 rounded-full shadow-lg">
+                        Out of Stock
+                      </span>
+                    )}
+                  </div>
 
-        {/* ✅ Thumbnails (horizontal strip) */}
-        <div className="flex gap-3 mt-4 overflow-x-auto pb-2">
-          {allImages.map((img, idx) => (
-            <img
-              key={idx}
-              src={img}
-              alt={`Thumbnail ${idx}`}
-              onClick={() => setMainImage(img)}
-              className={`w-20 h-20 object-cover rounded-lg cursor-pointer border flex-shrink-0
-                ${
-                  mainImage === img
-                    ? "border-blue-600"
-                    : "border-gray-200 hover:border-blue-400"
-                }`}
-            />
-          ))}
-        </div>
-      </div>
+                  {/* Action buttons */}
+                  <div className="absolute top-4 right-4 flex flex-col gap-2">
+                    <button 
+                      onClick={() => setIsWishlisted(!isWishlisted)}
+                      className={`p-2 rounded-full shadow-lg transition-all ${
+                        isWishlisted 
+                          ? 'bg-red-500 text-white' 
+                          : 'bg-white text-gray-600 hover:bg-gray-50'
+                      }`}
+                    >
+                      <Heart size={18} fill={isWishlisted ? 'currentColor' : 'none'} />
+                    </button>
+                    <button className="p-2 bg-white text-gray-600 rounded-full shadow-lg hover:bg-gray-50 transition-all">
+                      <Share2 size={18} />
+                    </button>
+                  </div>
+                </div>
 
-      {/* Right: Product Info */}
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold">{product.name}</h1>
-          <p className="text-blue-600 font-semibold text-lg">
-            RM {Number(product.price).toFixed(2)}
-          </p>
-        </div>
+                {/* Thumbnails */}
+                {allImages.length > 1 && (
+                  <div className="flex gap-3 overflow-x-auto pb-2">
+                    {allImages.map((img, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => setMainImage(img)}
+                        className={`w-20 h-20 object-cover rounded-xl border-2 flex-shrink-0 transition-all ${
+                          mainImage === img
+                            ? "border-gray-900 shadow-md"
+                            : "border-gray-200 hover:border-gray-400"
+                        }`}
+                      >
+                        <img
+                          src={img}
+                          alt={`View ${idx + 1}`}
+                          className="w-full h-full object-cover rounded-lg"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
 
-        {/* Countdown */}
-        {product.preOrderClose && (
-          <div className="space-y-1">
-            <p
-              className={`text-sm font-medium ${
-                countdown === "Pre-order closed"
-                  ? "text-red-500"
-                  : "text-blue-600 dark:text-blue-400"
-              }`}
-            >
-              {countdown}
-            </p>
-            {formattedCloseDate && (
-              <p className="text-xs text-gray-500">
-                Closes on: {formattedCloseDate}
-              </p>
-            )}
-          </div>
-        )}
+            {/* Right: Product Info */}
+            <div className="p-8 lg:p-12">
+              <div className="max-w-lg">
+                
+                {/* Header */}
+                <div className="mb-8">
+                  <div className="flex items-start justify-between mb-4">
+                    <div>
+                      <h1 className="text-3xl font-light text-gray-900 mb-2">{product.name}</h1>
+                      {product.category && (
+                        <p className="text-sm text-gray-500 uppercase tracking-wider">{product.category}</p>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-baseline gap-4">
+                    <span className="text-3xl font-light text-gray-900">
+                        RM {parseFloat(product.price).toFixed(2)}
+                    </span>
+                    {product.stock !== undefined && (
+                      <span className={`text-sm font-medium ${
+                        product.stock > 10 ? 'text-emerald-600' : 
+                        product.stock > 0 ? 'text-amber-600' : 'text-red-600'
+                      }`}>
+                        {product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
+                      </span>
+                    )}
+                  </div>
+                </div>
 
-        {/* Details */}
-        <div className="space-y-2 text-sm text-gray-700">
-          <p><strong>Description:</strong> {product.description}</p>
-          <p><strong>Category:</strong> {product.category}</p>
-          <p><strong>Fit:</strong> {product.fit}</p>
-          <p><strong>Material:</strong> {product.material}</p>
-          <p><strong>Weight:</strong> {product.weight}g</p>
-          <p><strong>Stock Available:</strong> {product.stock}</p>
-        </div>
+                {/* Countdown Timer */}
+                {product.preOrderClose && (
+                  <div className="mb-8 p-4 bg-blue-50 border border-blue-200 rounded-xl">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-blue-900 mb-1">Pre-order</p>
+                        <p className={`text-lg font-bold ${
+                          isPreOrderClosed ? "text-red-600" : "text-blue-600"
+                        }`}>
+                          {isPreOrderClosed ? "Closed" : `Closes in ${countdown}`}
+                        </p>
+                        {formattedCloseDate && !isPreOrderClosed && (
+                          <p className="text-xs text-blue-700 mt-1">
+                            Ends {formattedCloseDate}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
 
-        {/* Size Selection */}
-        {product.sizes?.length > 0 && (
-          <div>
-            <h3 className="font-medium mb-2">Select Size</h3>
-            <div className="flex gap-2 flex-wrap">
-              {product.sizes.map((size: string) => (
-                <button
-                  key={size}
-                  onClick={() => setSelectedSize(size)}
-                  className={`px-4 py-2 border rounded-lg text-sm transition ${
-                    selectedSize === size
-                      ? "bg-blue-600 text-white border-blue-600"
-                      : "text-gray-700 hover:bg-blue-100"
-                  }`}
-                >
-                  {size}
-                </button>
-              ))}
+                {/* Description */}
+                {product.description && (
+                  <div className="mb-8">
+                    <h3 className="text-lg font-medium text-gray-900 mb-3">Description</h3>
+                    <p className="text-gray-700 leading-relaxed">{product.description}</p>
+                  </div>
+                )}
+
+                {/* Product Details */}
+                <div className="mb-8">
+                  <h3 className="text-lg font-medium text-gray-900 mb-4">Details</h3>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    {product.fit && (
+                      <div>
+                        <span className="text-gray-500">Fit</span>
+                        <p className="font-medium text-gray-900">{product.fit}</p>
+                      </div>
+                    )}
+                    {product.material && (
+                      <div>
+                        <span className="text-gray-500">Material</span>
+                        <p className="font-medium text-gray-900">{product.material}</p>
+                      </div>
+                    )}
+                    {product.weight && (
+                      <div>
+                        <span className="text-gray-500">Weight</span>
+                        <p className="font-medium text-gray-900">{product.weight}g</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Size Selection */}
+                {product.sizes && product.sizes.length > 0 && (
+                  <div className="mb-8">
+                    <h3 className="text-lg font-medium text-gray-900 mb-4">Size</h3>
+                    <div className="grid grid-cols-4 gap-2">
+                      {product.sizes.map((size: string) => (
+                        <button
+                          key={size}
+                          onClick={() => setSelectedSize(size)}
+                          className={`h-12 border rounded-xl text-sm font-medium transition-all ${
+                            selectedSize === size
+                              ? "border-gray-900 bg-gray-900 text-white"
+                              : "border-gray-200 text-gray-700 hover:border-gray-400 hover:bg-gray-50"
+                          }`}
+                        >
+                          {size}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Add to Cart */}
+                <div className="space-y-4">
+                  <button
+                    onClick={handleAddToCart}
+                    disabled={
+                      isPreOrderClosed ||
+                      isOutOfStock ||
+                      (product.sizes && product.sizes.length > 0 && !selectedSize)
+                    }
+                    className="w-full h-14 bg-gray-900 text-white rounded-xl font-medium 
+                             hover:bg-gray-800 transition-all flex items-center justify-center gap-3
+                             disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
+                  >
+                    {!isOutOfStock && !isPreOrderClosed && (
+                      <ShoppingCart size={20} />
+                    )}
+                    {isOutOfStock ? "Out of Stock" :
+                     isPreOrderClosed ? "Pre-order Closed" :
+                     product.sizes && product.sizes.length > 0 && !selectedSize ? "Select Size" :
+                     "Add to Cart"}
+                  </button>
+
+                  {/* Service Features */}
+                  <div className="grid grid-cols-3 gap-4 pt-6 border-t border-gray-200">
+                    <div className="text-center">
+                      <div className="w-8 h-8 mx-auto mb-2 text-gray-600">
+                        <Truck size={24} />
+                      </div>
+                      <p className="text-xs text-gray-600">Free Shipping</p>
+                    </div>
+                    <div className="text-center">
+                      <div className="w-8 h-8 mx-auto mb-2 text-gray-600">
+                        <RotateCcw size={24} />
+                      </div>
+                      <p className="text-xs text-gray-600">Easy Returns</p>
+                    </div>
+                    <div className="text-center">
+                      <div className="w-8 h-8 mx-auto mb-2 text-gray-600">
+                        <Shield size={24} />
+                      </div>
+                      <p className="text-xs text-gray-600">Secure Payment</p>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
             </div>
           </div>
-        )}
-
-        {/* Add to Cart */}
-        <button
-          onClick={handleAddToCart}
-          disabled={
-            countdown === "Pre-order closed" ||
-            (product.sizes?.length > 0 && !selectedSize)
-          }
-          className="w-full py-3 px-4 bg-blue-600 text-white rounded-xl font-medium 
-                     hover:bg-blue-700 transition flex items-center justify-center gap-2"
-        >
-          <ShoppingCart size={18} />
-          {product.sizes?.length > 0 && !selectedSize
-            ? "Select Size"
-            : "Add to Cart"}
-        </button>
+        </div>
       </div>
     </div>
   );

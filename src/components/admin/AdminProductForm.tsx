@@ -1,210 +1,334 @@
-"use client";
+import React, { useState, useEffect } from 'react';
+import { Product, ProductFormData } from '@/types/product';
+import { Input } from "@/components/ui/input";
+import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/ui/Modal';
+import { ImageUpload } from './ImageUpload';
 
-import { useState } from "react";
-import toast from "react-hot-toast";
-
-export interface ProductFormState {
-  id?: number;
-  name: string;
-  price: number;
-  image: string;
-  gallery: string[];
-  description?: string;
-  category?: string;
-  fit?: string;
-  sizes: string[];
-  isActive: boolean;
-  material?: string;
-  weight?: number | null;
-  stock?: number | null;
-  isPreOrder: boolean;
-  preOrderClose?: string | null;
+interface ProductFormProps {
+  product?: Product | null;
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (data: ProductFormData) => Promise<void>;
+  loading?: boolean;
 }
 
-interface Props {
-  product?: ProductFormState; // for editing
-  onSuccess: () => void;
-}
+const sizeOptions = ["XS", "S", "M", "L", "XL", "XXL", "28", "30", "32", "34", "36", "38"];
 
-const SIZE_OPTIONS = ["XS", "S", "M", "L", "XL", "XXL"];
+export const ProductForm: React.FC<ProductFormProps> = ({
+  product,
+  isOpen,
+  onClose,
+  onSave,
+  loading = false
+}) => {
+  const [formData, setFormData] = useState<ProductFormData>({
+    name: '',
+    price: '',
+    image: '',
+    gallery: [],
+    description: '',
+    category: '',
+    fit: '',
+    sizes: [],
+    isActive: true,
+    material: '',
+    weight: '',
+    stock: '',
+    preOrderClose: '',
+    isPreOrder: false,
+    isFeatured: 1
+  });
 
-export default function AdminProductForm({ product, onSuccess }: Props) {
-  const [form, setForm] = useState<ProductFormState>(
-    product || {
-      name: "",
-      price: 0,
-      image: "",
-      gallery: [],
-      description: "",
-      category: "",
-      fit: "",
-      sizes: [],
-      isActive: true,
-      material: "",
-      weight: null,
-      stock: null,
-      isPreOrder: false,
-      preOrderClose: null,
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (product) {
+      setFormData({
+        name: product.name || '',
+        price: product.price || '',
+        image: product.image || '',
+        gallery: product.gallery || [],
+        description: product.description || '',
+        category: product.category || '',
+        fit: product.fit || '',
+        sizes: product.sizes || [],
+        isActive: product.isActive,
+        material: product.material || '',
+        weight: product.weight || '',
+        stock: product.stock || '',
+        preOrderClose: product.preOrderClose || '',
+        isPreOrder: product.isPreOrder,
+        isFeatured: product.isFeatured
+      });
+    } else {
+      setFormData({
+        name: '',
+        price: '',
+        image: '',
+        gallery: [],
+        description: '',
+        category: '',
+        fit: '',
+        sizes: [],
+        isActive: true,
+        material: '',
+        weight: '',
+        stock: '',
+        preOrderClose: '',
+        isPreOrder: false,
+        isFeatured: 1
+      });
     }
-  );
-  const [loading, setLoading] = useState(false);
+    setErrors({});
+  }, [product, isOpen]);
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => {
-    const { name, value, type } = e.target;
-    let fieldValue: any = value;
-    if (type === "number") fieldValue = Number(value);
-    if (type === "checkbox" && name !== "sizes")
-      fieldValue = (e.target as HTMLInputElement).checked;
+  const handleChange = (field: keyof ProductFormData, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[field];
+        return newErrors;
+      });
+    }
+  };
 
-    setForm((prev) => ({
+  const handleSizeToggle = (size: string) => {
+    setFormData(prev => ({
       ...prev,
-      [name]: fieldValue,
+      sizes: prev.sizes.includes(size) 
+        ? prev.sizes.filter(s => s !== size)
+        : [...prev.sizes, size]
     }));
   };
 
-  // ✅ handle size checkbox
-  const handleSizeChange = (size: string) => {
-    setForm((prev) => {
-      const updatedSizes = prev.sizes.includes(size)
-        ? prev.sizes.filter((s) => s !== size)
-        : [...prev.sizes, size];
-      return { ...prev, sizes: updatedSizes };
-    });
+  const validateForm = (): boolean => {
+    const newErrors: Record<string, string> = {};
+    
+    if (!formData.name.trim()) newErrors.name = 'Name is required';
+    if (!formData.price.trim()) newErrors.price = 'Price is required';
+    if (!formData.image.trim()) newErrors.image = 'Image is required';
+    if (formData.gallery.length === 0) newErrors.gallery = 'Gallery is required';
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-
-    try {
-      const res = await fetch(`/api/admin/products${form.id ? `/${form.id}` : ""}`, {
-        method: form.id ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form), // ✅ sizes will be array ["S","M"]
-      });
-
-      if (!res.ok) throw new Error("Failed to save product");
-
-      toast.success(`Product ${form.id ? "updated" : "created"} successfully`);
-      onSuccess();
-    } catch (err: any) {
-      console.error("❌ Error saving product:", err);
-      toast.error(err.message || "Error saving product");
-    } finally {
-      setLoading(false);
+  const handleSubmit = async () => {
+    if (validateForm()) {
+      await onSave(formData);
     }
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="bg-white p-6 rounded-xl shadow-md space-y-4"
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={product ? 'Edit Product' : 'Add New Product'}
+      maxWidth="4xl"
     >
-      <h2 className="text-xl font-semibold">
-        {form.id ? "Edit Product" : "Add Product"}
-      </h2>
+      <div className="p-6 space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Basic Information */}
+          <div className="space-y-4">
+            <Input
+              label="Product Name"
+              value={formData.name}
+              onChange={(e) => handleChange('name', e.target.value)}
+              error={errors.name as string}
+              required
+              placeholder="Enter product name"
+            />
 
-      <input
-        name="name"
-        value={form.name}
-        onChange={handleChange}
-        placeholder="Product Name"
-        className="w-full border p-2 rounded"
-        required
-      />
+            <Input
+              label="Price"
+              type="number"
+              step="0.01"
+              value={formData.price}
+              onChange={(e) => handleChange('price', e.target.value)}
+              error={errors.price as string}
+              required
+              placeholder="0.00"
+            />
 
-      <input
-        type="number"
-        step="0.01"
-        name="price"
-        value={form.price}
-        onChange={handleChange}
-        placeholder="Price"
-        className="w-full border p-2 rounded"
-        required
-      />
+            <Input
+              label="Category"
+              value={formData.category}
+              onChange={(e) => handleChange('category', e.target.value)}
+              placeholder="Enter category"
+            />
 
-      <input
-        name="image"
-        value={form.image}
-        onChange={handleChange}
-        placeholder="Main Image URL"
-        className="w-full border p-2 rounded"
-        required
-      />
+            <div className="space-y-1">
+              <label className="block text-sm font-medium text-gray-700">
+                Fit
+              </label>
+              <select
+                value={formData.fit}
+                onChange={(e) => handleChange('fit', e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="">Select fit</option>
+                <option value="Slim">Slim</option>
+                <option value="Regular">Regular</option>
+                <option value="Loose">Loose</option>
+                <option value="Oversized">Oversized</option>
+              </select>
+            </div>
 
-      <textarea
-        name="description"
-        value={form.description}
-        onChange={handleChange}
-        placeholder="Description"
-        className="w-full border p-2 rounded"
-      />
+            <Input
+              label="Material"
+              value={formData.material}
+              onChange={(e) => handleChange('material', e.target.value)}
+              placeholder="Enter material"
+            />
 
-      <input
-        name="category"
-        value={form.category}
-        onChange={handleChange}
-        placeholder="Category"
-        className="w-full border p-2 rounded"
-      />
+            <Input
+              label="Weight (grams)"
+              type="number"
+              value={formData.weight}
+              onChange={(e) => handleChange('weight', e.target.value)}
+              placeholder="Enter weight"
+            />
+          </div>
 
-      <input
-        name="fit"
-        value={form.fit}
-        onChange={handleChange}
-        placeholder="Fit (e.g. Regular, Loose)"
-        className="w-full border p-2 rounded"
-      />
+          {/* Images and Additional Info */}
+          <div className="space-y-4">
+            <ImageUpload
+              images={formData.image ? [formData.image] : []}
+              onImagesChange={(images) => handleChange('image', images[0] || '')}
+              label="Main Image"
+              error={errors.image as string}
+            />
 
-      {/* ✅ Size checkboxes */}
-      <div>
-        <label className="block font-medium mb-2">Available Sizes</label>
-        <div className="flex flex-wrap gap-3">
-          {SIZE_OPTIONS.map((size) => (
-            <label key={size} className="flex items-center space-x-2">
+            <ImageUpload
+              images={formData.gallery}
+              onImagesChange={(images) => handleChange('gallery', images)}
+              multiple
+              label="Gallery Images"
+              error={errors.gallery}
+            />
+
+            <Input
+              label="Stock Quantity"
+              type="number"
+              value={formData.stock}
+              onChange={(e) => handleChange('stock', e.target.value)}
+              placeholder="Enter stock quantity"
+            />
+          </div>
+        </div>
+
+        {/* Description */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Description
+          </label>
+          <textarea
+            value={formData.description}
+            onChange={(e) => handleChange('description', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent h-24"
+            placeholder="Enter product description"
+          />
+        </div>
+
+        {/* Sizes */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-3">
+            Available Sizes
+          </label>
+          <div className="grid grid-cols-6 gap-2">
+            {sizeOptions.map(size => (
+              <label key={size} className="flex items-center space-x-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formData.sizes.includes(size)}
+                  onChange={() => handleSizeToggle(size)}
+                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span className="text-sm">{size}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Pre-order Settings */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label className="flex items-center space-x-2 cursor-pointer">
               <input
                 type="checkbox"
-                name="sizes"
-                checked={form.sizes.includes(size)}
-                onChange={() => handleSizeChange(size)}
+                checked={formData.isPreOrder}
+                onChange={(e) => handleChange('isPreOrder', e.target.checked)}
+                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
               />
-              <span>{size}</span>
+              <span className="text-sm font-medium text-gray-700">Pre-order Item</span>
             </label>
-          ))}
+          </div>
+
+          {formData.isPreOrder && (
+            <div>
+              <Input
+                label="Pre-order Close Date"
+                type="datetime-local"
+                value={
+                  formData.preOrderClose
+                    ? new Date(formData.preOrderClose).toISOString().slice(0, 16) // keep yyyy-MM-ddTHH:mm
+                    : ""
+                }
+                onChange={(e) => handleChange('preOrderClose', e.target.value)}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Status Settings */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label className="flex items-center space-x-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.isActive}
+                onChange={(e) => handleChange('isActive', e.target.checked)}
+                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              <span className="text-sm font-medium text-gray-700">Active Product</span>
+            </label>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Featured Status
+            </label>
+            <select
+              value={formData.isFeatured}
+              onChange={(e) => handleChange('isFeatured', parseInt(e.target.value))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value={0}>Not Featured</option>
+              <option value={1}>Featured</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Form Actions */}
+        <div className="flex justify-end space-x-4 pt-6 border-t">
+          <Button
+            variant="secondary"
+            onClick={onClose}
+            disabled={loading}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            loading={loading}
+            disabled={loading}
+          >
+            {product ? 'Update Product' : 'Add Product'}
+          </Button>
         </div>
       </div>
-
-      {/* Pre-order */}
-      <label className="flex items-center space-x-2 ">Is This Preorder ? <br />
-        <input
-          type="checkbox"
-          name="isPreOrder"
-          checked={form.isPreOrder}
-          onChange={handleChange}
-        />
-        <span>Pre-Order</span>
-      </label>
-
-      {form.isPreOrder && (
-        <input
-          type="date"
-          name="preOrderClose"
-          value={form.preOrderClose || ""}
-          onChange={handleChange}
-          className="w-full border p-2 rounded"
-        />
-      )}
-
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition"
-      >
-        {loading ? "Saving..." : form.id ? "Update Product" : "Add Product"}
-      </button>
-    </form>
+    </Modal>
   );
-}
+};

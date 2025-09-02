@@ -1,56 +1,67 @@
-import { NextResponse } from "next/server";
-import { db } from "@/db";
-import { products } from "@/db/schema";
-import { desc } from "drizzle-orm";
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/db';
+import { products } from '@/db/schema';
+import { desc } from 'drizzle-orm';
 
+// GET /api/products - Get all products
 export async function GET() {
   try {
-    const productList = await db
+    const allProducts = await db
       .select()
       .from(products)
       .orderBy(desc(products.createdAt));
 
-    return NextResponse.json(productList);
+    return NextResponse.json({
+      data: allProducts,
+      message: 'Products fetched successfully'
+    });
   } catch (error) {
-    console.error("❌ Error fetching products:", error);
+    console.error('Error fetching products:', error);
     return NextResponse.json(
-      { error: "Failed to load products" },
+      { error: 'Failed to fetch products' },
       { status: 500 }
     );
   }
 }
 
-export async function POST(req: Request) {
+// POST /api/products - Create new product
+export async function POST(request: NextRequest) {
   try {
-    const body = await req.json();
+    const body = await request.json();
+    
+    // Validate required fields
+    const { name, price, image, gallery } = body;
+    if (!name || !price || !image || !gallery || gallery.length === 0) {
+      return NextResponse.json(
+        { error: 'Name, price, image, and gallery are required' },
+        { status: 400 }
+      );
+    }
 
-    const newProduct = await db
+    // Convert string values to appropriate types
+    const productData = {
+      ...body,
+      price: parseFloat(body.price),
+      weight: body.weight ? parseFloat(body.weight) : null,
+      stock: body.stock ? parseFloat(body.stock) : null,
+      preOrderClose: body.preOrderClose || null,
+      sizes: body.sizes || [],
+      gallery: Array.isArray(body.gallery) ? body.gallery : []
+    };
+
+    const [newProduct] = await db
       .insert(products)
-      .values({
-        name: body.name,
-        price: body.price,
-        image: body.image,
-        gallery: body.gallery,
-        description: body.description,
-        category: body.category,
-        fit: body.fit,
-        sizes: body.sizes,
-        isActive: body.isActive,
-        material: body.material,
-        weight: body.weight,
-        stock: body.stock,
-        preOrderClose: body.preOrderClose
-          ? new Date(body.preOrderClose)
-          : null,
-        isPreOrder: body.isPreOrder,
-      })
+      .values(productData)
       .returning();
 
-    return NextResponse.json(newProduct[0]);
+    return NextResponse.json({
+      data: newProduct,
+      message: 'Product created successfully'
+    }, { status: 201 });
   } catch (error) {
-    console.error("❌ Error creating product:", error);
+    console.error('Error creating product:', error);
     return NextResponse.json(
-      { error: "Failed to create product" },
+      { error: 'Failed to create product' },
       { status: 500 }
     );
   }

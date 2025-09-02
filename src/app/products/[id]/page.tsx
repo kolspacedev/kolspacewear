@@ -6,10 +6,11 @@ import { notFound } from "next/navigation";
 
 export default async function ProductDetailPage({
   params,
-}: {
-  params: { id: string };
-}) {
-  const productId = Number(params.id);
+  }: {
+  params: Promise<{ id: string }>;
+  }) {
+ const { id } = await params;
+ const productId = Number(id);
   if (isNaN(productId)) {
     notFound();
   }

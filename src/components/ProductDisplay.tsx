@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { ShoppingCart, X } from "lucide-react";
 import { useCart } from "@/db/CartContext";
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 
-/* Utility: check if product is new */
+/* ✅ Utility: check if product is new */
 function isNew(createdAt: string) {
   const now = new Date();
   const productDate = new Date(createdAt);
@@ -14,7 +14,7 @@ function isNew(createdAt: string) {
   return diffDays <= 3;
 }
 
-/* Hook: countdown for preorder */
+/* ✅ Hook: countdown for preorder */
 function useCountdown(closeDate?: string) {
   const [timeLeft, setTimeLeft] = useState<string>("");
 
@@ -46,7 +46,7 @@ function useCountdown(closeDate?: string) {
   return timeLeft;
 }
 
-/* 🔹 Subcomponent for each product */
+/* 🔹 Product Card */
 function ProductCard({
   product,
   onRemove,
@@ -65,26 +65,26 @@ function ProductCard({
 
   return (
     <div
-      key={product.id}
-      className="group bg-white dark:bg-gray-900 rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100"
+      className="group bg-white rounded-2xl shadow-md hover:shadow-xl transition border border-gray-100 
+      flex flex-col justify-between h-[420px]" // ✅ fixed height
     >
-      {/* Product Image */}
-      <div className="relative">
-        <Link href={`/products/${product.id}`} className="block relative">
+      {/* ✅ Product Image */}
+      <div className="relative w-full h-56 overflow-hidden">
+        <Link href={`/products/${product.id}`} className="block w-full h-full">
           <img
             src={product.image || "/placeholder.png"}
             alt={product.name}
-            className="w-full h-60 object-cover transition-transform duration-500 group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
 
-          {/* New badge */}
+          {/* ✅ New badge */}
           {isNew(product.createdAt) && (
             <span className="absolute top-3 left-3 bg-green-500 text-white text-xs px-2 py-1 rounded-full shadow">
               New
             </span>
           )}
 
-          {/* Close order countdown */}
+          {/* ✅ Countdown */}
           {product.preOrderClose && (
             <span
               className={`absolute top-3 right-3 text-[11px] font-medium px-2 py-1 rounded-full shadow 
@@ -99,59 +99,40 @@ function ProductCard({
           )}
         </Link>
 
-        {/* Remove button */}
+        {/* ✅ Remove button (admin only) */}
         {onRemove && (
           <button
             onClick={() => onRemove(product.id)}
-            className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm rounded-full shadow p-1 hover:text-red-500 transition"
+            className="absolute top-3 right-3 bg-white/90 rounded-full shadow p-1 hover:text-red-500 transition"
           >
             <X size={16} />
           </button>
         )}
       </div>
 
-      {/* Product Info */}
-      <div className="p-4 text-center space-y-2">
-        <h3 className="font-medium text-gray-900 dark:text-gray-100 truncate">
-          {product.name}
-        </h3>
-        <p className="text-blue-600 font-semibold">
-          RM {Number(product.price || 0).toFixed(2)}
-        </p>
+      {/* ✅ Info Section */}
+      <div className="flex flex-col flex-grow justify-between p-4 text-center space-y-3">
+        <div>
+          <h3 className="font-medium text-gray-900 truncate">{product.name}</h3>
+          <p className="text-blue-600 font-semibold">
+            RM {Number(product.price || 0).toFixed(2)}
+          </p>
+        </div>
 
-        {/* Add to Cart / Select Size */}
-        <div className="relative mt-4">
-          <button
-            onClick={handleAddToCart}
-            className="w-full py-2 px-4 bg-blue-600 text-white rounded-xl font-medium 
-                       hover:bg-blue-700 transition flex items-center justify-center gap-2 relative"
-            disabled={
-              countdown === "Pre-order closed" ||
-              (product.sizes?.length > 0 && !selectedSize)
-            }
-          >
-            <ShoppingCart size={18} />
-            {product.sizes?.length > 0 && !selectedSize
-              ? "Select Size"
-              : "Add to Cart"}
-          </button>
-
-          {/* Size selector */}
-          {product.sizes && product.sizes.length > 0 && (
-            <div
-              className="absolute -top-14 left-1/2 transform -translate-x-1/2 
-                         bg-white dark:bg-gray-800 shadow-lg rounded-lg px-2 py-1 
-                         hidden group-hover:flex gap-2 z-10"
-            >
+        {/* ✅ Size Selection */}
+        {product.sizes &&
+          product.sizes.length > 0 &&
+          countdown !== "Pre-order closed" && (
+            <div className="flex flex-wrap justify-center gap-2 mt-2">
               {product.sizes.map((size: string) => (
                 <button
                   key={size}
                   onClick={() => setSelectedSize(size)}
-                  className={`w-8 h-8 flex items-center justify-center text-sm rounded-md border transition 
+                  className={`px-3 py-1 text-sm rounded-md border transition 
                     ${
                       selectedSize === size
                         ? "bg-blue-600 text-white border-blue-600"
-                        : "text-gray-700 dark:text-gray-200 hover:bg-blue-100"
+                        : "text-gray-700 hover:bg-blue-100"
                     }`}
                 >
                   {size}
@@ -159,21 +140,42 @@ function ProductCard({
               ))}
             </div>
           )}
+
+        {/* ✅ Action Button */}
+        <div className="mt-auto">
+          {countdown === "Pre-order closed" ? (
+            <button
+              disabled
+              className="w-full py-2 px-4 rounded-xl bg-gray-400 text-gray-200 cursor-not-allowed"
+            >
+              Closed
+            </button>
+          ) : product.sizes?.length > 0 && !selectedSize ? (
+            <p className="text-sm text-gray-500">Please select a size above</p>
+          ) : (
+            <button
+              onClick={handleAddToCart}
+              className="w-full py-2 px-4 rounded-xl flex items-center justify-center gap-2 bg-blue-600 text-white hover:bg-blue-700 transition"
+            >
+              <ShoppingCart size={18} />
+              Add to Cart
+            </button>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-/* 🔹 Parent Grid */
-export default function ProductGrid({
-  products = [],
+/* 🔹 Grid Display */
+export default function ProductDisplay({
+  products,
   onRemove,
 }: {
-  products?: any[];
+  products: any[];
   onRemove?: (id: number) => void;
 }) {
-  if (!products.length) {
+  if (!products || !products.length) {
     return (
       <div className="text-center text-gray-500 mt-6">
         No products available.
@@ -182,9 +184,11 @@ export default function ProductGrid({
   }
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+    <div className="flex flex-wrap justify-center gap-8">
       {products.map((p) => (
-        <ProductCard key={p.id} product={p} onRemove={onRemove} />
+        <div key={p.id} className="w-80"> {/* ✅ fixed card width */}
+          <ProductCard product={p} onRemove={onRemove} />
+        </div>
       ))}
     </div>
   );
