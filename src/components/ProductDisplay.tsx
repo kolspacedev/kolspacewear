@@ -37,7 +37,7 @@ function useCountdown(closeDate?: string) {
       const minutes = Math.floor((diff / (1000 * 60)) % 60);
       const seconds = Math.floor((diff / 1000) % 60);
 
-      setTimeLeft(`Closes in ${days}d ${hours}h ${minutes}m ${seconds}s`);
+      setTimeLeft(`${days}d ${hours}h ${minutes}m ${seconds}s`);
     }, 1000);
 
     return () => clearInterval(interval);
@@ -94,7 +94,7 @@ function ProductCard({
                     : "bg-blue-600 text-white"
                 }`}
             >
-              {countdown}
+              <p className="font-bold text-xs w-32 text-center">Pre-Order Closes in  </p><p className="font-bold text-sm w-32 text-center">{countdown}</p> 
             </span>
           )}
         </Link>

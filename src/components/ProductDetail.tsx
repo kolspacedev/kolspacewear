@@ -199,7 +199,7 @@ export default function ProductDetail({ product }: { product: any }) {
                         product.stock > 10 ? 'text-emerald-600' : 
                         product.stock > 0 ? 'text-amber-600' : 'text-red-600'
                       }`}>
-                        {product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
+                        {product.stock > 0 ? `${product.stock} pre-orders left` : 'Out of Order'}
                       </span>
                     )}
                   </div>
@@ -210,7 +210,7 @@ export default function ProductDetail({ product }: { product: any }) {
                   <div className="mb-8 p-4 bg-blue-50 border border-blue-200 rounded-xl">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-medium text-blue-900 mb-1">Pre-order</p>
+                        <p className="text-xl text-red-600 mb-1 font-bold">Pre-order</p>
                         <p className={`text-lg font-bold ${
                           isPreOrderClosed ? "text-red-600" : "text-blue-600"
                         }`}>

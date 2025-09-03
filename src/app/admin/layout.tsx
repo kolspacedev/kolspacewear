@@ -1,7 +1,7 @@
-// src/app/admin/layout.tsx (Server Component)
+// src/app/admin/layout.tsx
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import AdminSidebar from '@/components/admin/AdminSidebar';
+import AdminSidebar from "@/components/admin/AdminSidebar";
 
 export default async function AdminLayout({
   children,
@@ -11,7 +11,6 @@ export default async function AdminLayout({
   const session = await getSession();
 
   if (!session) {
-    // 🚫 Not logged in → send back to login
     redirect("/login");
   }
 
@@ -21,8 +20,12 @@ export default async function AdminLayout({
       <AdminSidebar />
 
       {/* Main Content */}
-      <main className="flex-1 ml-64 p-6 bg-gray-50 min-h-screen">
-        {children}
+      <main className="flex-1 bg-gray-50 min-h-screen xl:ml-64">
+        {/* ✅ Container for consistent width on large screens, 
+            but full-width on mobile */}
+        <div className="w-full max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-6">
+          {children}
+        </div>
       </main>
     </div>
   );

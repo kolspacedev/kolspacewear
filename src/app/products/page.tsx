@@ -104,14 +104,14 @@ const [products, setProducts] = useState<Product[]>([]);
       {/* Header */}
       <div className="bg-white shadow-sm border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <h1 className="text-3xl font-light text-gray-900">Products</h1>
+          <h1 className="text-3xl text-gray-900 mt-10 font-bold">Products</h1>
           <p className="mt-2 text-gray-600">Discover our latest collection</p>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Filters */}
-        <div className="sticky top-0 z-30 bg-gray-50 py-6">
+        <div className="bg-gray-50 py-6">
           <div className="bg-white rounded-2xl shadow-sm border p-6">
             {/* Search */}
             <div className="mb-6">
