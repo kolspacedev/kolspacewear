@@ -20,7 +20,7 @@ export default async function AdminLayout({
       <AdminSidebar />
 
       {/* Main Content */}
-      <main className="flex-1 bg-gray-50 min-h-screen xl:ml-64">
+      <main className="flex-1 bg-gray-50 min-h-screen">
         {/* ✅ Container for consistent width on large screens, 
             but full-width on mobile */}
         <div className="w-full max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-6">

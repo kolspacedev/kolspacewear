@@ -212,7 +212,7 @@ export default async function AdminPage() {
   return (
     <div className="min-h-screen bg-gray-50 flex">
       {/* Sidebar space */}
-      <div className="hidden md:block w-full xl:w-64 shrink-0" />
+      <div className="hidden md:block w-full xl:w-0 shrink-0" />
 
       {/* Main content */}
       <main className="flex-1">
